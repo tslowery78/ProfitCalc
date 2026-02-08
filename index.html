@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProfitCalc | Reseller Tool</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-color: #1e293b;
+            --primary: #6366f1;
+            --success: #10b981;
+            --danger: #ef4444;
+            --border: #e2e8f0;
+        }
+        body { font-family: 'Inter', sans-serif; background: var(--bg-color); color: var(--text-color); display: flex; justify-content: center; padding: 20px; }
+        .container { width: 100%; max-width: 400px; background: var(--card-bg); padding: 24px; border-radius: 16px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+        h1 { margin-top: 0; font-size: 1.5rem; text-align: center; color: var(--primary); }
+        .form-group { margin-bottom: 16px; }
+        label { display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 4px; }
+        input { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 1rem; box-sizing: border-box; }
+        .results { background: #f1f5f9; padding: 16px; border-radius: 12px; margin-top: 24px; }
+        .result-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.9rem; }
+        .result-row.total { font-size: 1.25rem; font-weight: 700; margin-top: 12px; border-top: 1px solid var(--border); padding-top: 12px; }
+        .profit-pos { color: var(--success); }
+        .profit-neg { color: var(--danger); }
+        .copy-btn { width: 100%; background: var(--text-color); color: white; padding: 12px; border: none; border-radius: 8px; font-weight: 600; margin-top: 16px; cursor: pointer; }
+        .copy-btn:active { transform: scale(0.98); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>ProfitCalc</h1>
+        <div class="form-group">
+            <label>Sold Price ($)</label>
+            <input type="number" id="sold-price" step="0.01" placeholder="0.00">
+        </div>
+        <div class="form-group">
+            <label>Cost of Goods ($)</label>
+            <input type="number" id="cost-price" step="0.01" placeholder="0.00">
+        </div>
+        <div class="form-group">
+            <label>Shipping Cost ($)</label>
+            <input type="number" id="shipping-cost" step="0.01" placeholder="0.00">
+        </div>
+        <div class="form-group">
+            <label>Platform Fee (%)</label>
+            <input type="number" id="fee-percent" step="0.1" value="13.25"> <!-- eBay default-ish -->
+        </div>
+        <div class="form-group">
+            <label>Fixed Fee ($)</label>
+            <input type="number" id="fee-fixed" step="0.01" value="0.30">
+        </div>
+
+        <div class="results">
+            <div class="result-row"><span>Total Fees</span><span id="total-fees">$0.00</span></div>
+            <div class="result-row"><span>Total Cost</span><span id="total-cost">$0.00</span></div>
+            <div class="result-row total"><span>Net Profit</span><span id="net-profit" class="profit-pos">$0.00</span></div>
+            <div class="result-row"><span>Margin</span><span id="margin">0%</span></div>
+            <div class="result-row"><span>ROI</span><span id="roi">0%</span></div>
+        </div>
+
+        <button class="copy-btn" onclick="copyResults()">Copy Breakdown</button>
+    </div>
+
+    <script>
+        const inputs = document.querySelectorAll('input');
+        inputs.forEach(input => input.addEventListener('input', calculate));
+
+        function calculate() {
+            const sold = parseFloat(document.getElementById('sold-price').value) || 0;
+            const cost = parseFloat(document.getElementById('cost-price').value) || 0;
+            const ship = parseFloat(document.getElementById('shipping-cost').value) || 0;
+            const feePct = parseFloat(document.getElementById('fee-percent').value) || 0;
+            const feeFix = parseFloat(document.getElementById('fee-fixed').value) || 0;
+
+            const fees = (sold * (feePct / 100)) + feeFix;
+            const totalCost = cost + ship + fees;
+            const profit = sold - totalCost;
+            const margin = sold > 0 ? (profit / sold) * 100 : 0;
+            const roi = totalCost > 0 ? (profit / totalCost) * 100 : 0;
+
+            document.getElementById('total-fees').textContent = formatMoney(fees);
+            document.getElementById('total-cost').textContent = formatMoney(totalCost);
+            
+            const profitEl = document.getElementById('net-profit');
+            profitEl.textContent = formatMoney(profit);
+            profitEl.className = profit >= 0 ? 'profit-pos' : 'profit-neg';
+
+            document.getElementById('margin').textContent = margin.toFixed(1) + '%';
+            document.getElementById('roi').textContent = roi.toFixed(1) + '%';
+        }
+
+        function formatMoney(num) {
+            return '$' + num.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function copyResults() {
+            const sold = document.getElementById('sold-price').value;
+            const profit = document.getElementById('net-profit').textContent;
+            const text = `Sold: $${sold}\nProfit: ${profit}\nGenerated by ProfitCalc`;
+            navigator.clipboard.writeText(text).then(() => {
+                const btn = document.querySelector('.copy-btn');
+                btn.textContent = 'Copied!';
+                setTimeout(() => btn.textContent = 'Copy Breakdown', 2000);
+            });
+        }
+    </script>
+</body>
+</html>
